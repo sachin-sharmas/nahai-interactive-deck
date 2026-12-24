@@ -7,7 +7,7 @@ const TRAVEL = 0.95; // seconds from one slide to the next
 const glide = (t) => 1 - Math.pow(1 - t, 4);
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Scaling, slide changes and every way to move: wheel, keys, swipe, hash. */
+/** Scaling, slide changes and every way to move: wheel, keys, swipe. */
 export default function useDeck(total) {
   const [index, setIndex] = useState(0);
   const [previous, setPrevious] = useState(0);
@@ -71,15 +71,10 @@ export default function useDeck(total) {
       setStacked(stack);
     };
     fit();
-    const fromHash = parseInt(location.hash.slice(1), 10);
-    if (fromHash >= 1 && fromHash <= total) {
-      current.current = fromHash - 1;
-      setIndex(fromHash - 1);
-    }
     setReady(true);
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [total]);
+  }, []);
 
   /* Lenis moves the sheets; gestures decide when (see below), so there is never any free scroll. */
   useEffect(() => {
@@ -110,9 +105,10 @@ export default function useDeck(total) {
     return () => seen.disconnect();
   }, [stacked]);
 
+  /* One plain address for the whole deck: clean up old links that still end in a slide number. */
   useEffect(() => {
-    if (ready) history.replaceState(null, "", `#${index + 1}`);
-  }, [index, ready]);
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }, []);
 
   useEffect(() => {
     let travelled = 0, last = 0, fired = false, start = null, release;
@@ -168,23 +164,16 @@ export default function useDeck(total) {
       if (Math.abs(main) > 50) advance(Math.sign(main));
     };
 
-    const onHash = () => {
-      const n = parseInt(location.hash.slice(1), 10);
-      if (n) goTo(n - 1);
-    };
-
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchend", onTouchEnd);
-    window.addEventListener("hashchange", onHash);
     return () => {
       clearTimeout(release);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchend", onTouchEnd);
-      window.removeEventListener("hashchange", onHash);
     };
   }, [goTo, advance, total]);
 
